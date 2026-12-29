@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+- README restructured to the unified documentation standard (English-only, fixed section order and icon map); `../../issues` link replaced with the absolute issues URL. Added CONTRIBUTING.md. (2026-12-29)
+- `Connect-Teams.psm1` comment-help example: the plain-text secret example was replaced with a secure `Read-Host -AsSecureString` pattern. No behaviour change. (2026-12-29)
+
 ## [1.1.0] - 2025-06-15
 
 ### Added

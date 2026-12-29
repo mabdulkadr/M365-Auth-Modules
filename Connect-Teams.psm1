@@ -245,10 +245,12 @@ function Connect-Teams {
         # Opens browser for interactive login with delegated permissions.
 
     .EXAMPLE
+        $secret = Read-Host 'Client secret' -AsSecureString
         Connect-Teams -TenantId 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx' `
                       -ClientId 'yyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy' `
-                      -ClientSecret (ConvertTo-SecureString 'secret' -AsPlainText -Force)
-        # Authenticates using app-only client credentials.
+                      -ClientSecret $secret
+        # Authenticates using app-only client credentials. The secret is read
+        # securely at the prompt; never hard-code a secret in a script or example.
 
     .EXAMPLE
         Connect-Teams
