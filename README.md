@@ -2,24 +2,20 @@
 
 # 🚀 M365 Auth Modules
 
-**Modern, reusable authentication modules for Microsoft 365**
+**Reusable authentication modules for Microsoft 365**
 
 Centralized OAuth 2.0 and certificate-based auth for Intune, Exchange Online, Teams, SharePoint, and Microsoft Graph — no credentials embedded in scripts, ever.
 
-[![Mode](https://img.shields.io/badge/Mode-CLI-334155?style=for-the-badge)](#-usage)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?style=for-the-badge&logo=powershell&logoColor=white)](https://learn.microsoft.com/en-us/powershell/)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0F172A?style=for-the-badge)](#%EF%B8%8F-requirements)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0F172A?style=for-the-badge)](#️-requirements)
 [![Graph](https://img.shields.io/badge/API-Microsoft%20Graph-0078D6?style=for-the-badge)](#-overview)
 [![License](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](#-license)
-[![Version](https://img.shields.io/badge/Version-1.1-334155?style=for-the-badge)](#-overview)
-
-[Overview](#-overview) • [Modules](#-core-features) • [Usage](#-usage) • [Permissions](#-permissions) • [Troubleshooting](#-troubleshooting) • [License](#-license)
 
 </div>
 
 ---
 
-# 📖 Overview
+## 📋 Overview
 
 **M365 Auth Modules** is a collection of six self-contained PowerShell modules for **Microsoft 365 authentication and Azure AD automation**. Each module wraps one service with a clean `Connect-*` / `Disconnect-*` lifecycle, so your scripts never embed credentials or auth logic again.
 
@@ -44,98 +40,19 @@ Centralized OAuth 2.0 and certificate-based auth for Intune, Exchange Online, Te
 └─────────┘ └─────┘ └─────┘ └─────┘ └──────────┘
 ```
 
-Each module is self-contained: code, documentation, and examples live together in a single `.ps1` + `.md` pair. No cross-folder dependencies.
+Each module is self-contained: code, documentation, and examples live together in a single `.psm1` + `.md` pair. No cross-folder dependencies.
 
----
+## ✨ Features
 
-# ✨ Core Features
+- Modern auth only: OAuth 2.0 client credentials, certificate-based auth, or interactive delegated login
+- One service per module, with a clean `Connect-*` / `Disconnect-*` lifecycle
+- Secrets resolved from parameter, then environment variable, then module default — never hard-coded in your scripts
+- Missing Microsoft Graph modules install automatically on first connect
+- Automatic pagination: every `Get-*` function follows `@odata.nextLink`
+- Write functions support `ShouldProcess` and `-WhatIf`; OData injection is prevented
+- AADSTS error codes mapped to plain English
 
-### 🔹 Connect-Intune (`Connect-Intune.psm1`)
-
-Authenticate to Microsoft Graph with Intune-specific permission scopes, app-only or interactive.
-
-* `Connect-Intune` / `Disconnect-Intune`: OAuth 2.0 client credentials or interactive delegated login; auto-installs `Microsoft.Graph.Authentication`; friendly AADSTS error mapping (`700016` / `7000215` in plain English)
-* `Get-IntuneDevices`: managed devices with auto-pagination via `@odata.nextLink` and server-side OData `-Filter`
-* `Send-IntuneDeviceSync`: sends the `syncDevice` command to a device by GUID
-* `Get-IntunePolicy`: filters device configuration policies by name substring
-
-> 📖 Docs: [`Connect-Intune.md`](Connect-Intune.md) · ⚙ Setup: [`SETUP.md` §1](SETUP.md#1️⃣-connect-intune-app-registration)
-
-### 🔹 Send-ExchangeMail (`Send-ExchangeMail.psm1`)
-
-Send HTML email through Microsoft Graph without SMTP or Basic Auth.
-
-* HTML body, CC/BCC arrays, file attachments as `fileAttachment`
-* BSTR-safe SecureString handling with `ZeroFreeBSTR` in `finally`
-* Multi-source secret resolution: `-ClientSecret` → `$env:EXCHANGE_CLIENT_SECRET` → module default
-* `-SaveToSentItems` switch for audit-trail compliance
-
-> 📖 Docs: [`Send-ExchangeMail.md`](Send-ExchangeMail.md) · ⚙ Setup: [`SETUP.md` §2](SETUP.md#2️⃣-send-exchangemail-app-registration)
-
-### 🔹 Connect-ExchangeOnline (`Connect-ExchangeOnline.psm1`)
-
-Connect to **Exchange Online** and the **Security & Compliance Center (IPPS)** with certificate-based app-only auth.
-
-* Certificate auth via `Connect-ExchangeOnline -CertificateThumbprint`, or interactive browser login
-* TLS 1.2 forced on every connection
-* IPPS connected by default; `-SkipIPPS` to opt out
-* Friendly mapping of `AADSTS700016` / `7000215` / certificate-not-found errors
-
-> 📖 Docs: [`Connect-ExchangeOnline.md`](Connect-ExchangeOnline.md) · ⚙ Setup: [`SETUP.md` §3](SETUP.md#3️⃣-connect-exchangeonline-app-registration)
-
-### 🔹 Connect-Teams (`Connect-Teams.psm1`)
-
-Manage **Microsoft Teams** via Microsoft Graph.
-
-* `Connect-Teams` / `Disconnect-Teams`: client credentials or interactive auth; auto-installs `Microsoft.Graph.Teams`; token caching with `finally`-block leak protection
-* `Get-TeamsAll` / `Get-TeamsChannel` / `Get-TeamsMember`: auto-pagination with `-All`, members with role info
-* `New-TeamsChannel`: standard / private / shared channels, with `ShouldProcess` (`-WhatIf`) support
-
-> 📖 Docs: [`Connect-Teams.md`](Connect-Teams.md) · ⚙ Setup: [`SETUP.md` §4](SETUP.md#4️⃣-connect-teams-app-registration)
-
-### 🔹 Connect-SharePoint (`Connect-SharePoint.psm1`)
-
-Manage **SharePoint Online** sites, lists, and files at scale.
-
-* Auto-installs `Microsoft.Graph.Sites` + `Microsoft.Graph.Files`; optional `-SiteUrl` pre-resolves the site on connect
-* `Get-SharePointSite` / `Get-SharePointList` / `Add-SharePointListItem`: OData `$filter`, `-All` pagination, `ShouldProcess` on writes, OData-injection prevention
-* `Get-SharePointFile` / `Upload-SharePointFile`: streaming download; upload with `conflictBehavior = rename` (configurable)
-
-> 📖 Docs: [`Connect-SharePoint.md`](Connect-SharePoint.md) · ⚙ Setup: [`SETUP.md` §5](SETUP.md#5️⃣-connect-sharepoint-app-registration)
-
-### 🔹 Connect-MgGraph (`Connect-MgGraph.psm1`)
-
-General-purpose **Microsoft Graph** connection for directory-wide operations.
-
-* Auto-installs `Microsoft.Graph.Authentication`, `Users`, `Groups`, `Identity.DirectoryManagement`
-* `Get-MgGraphUser` / `Get-MgGraphGroup` / `Get-MgGraphDevice`: OData `-Filter` for server-side queries, `-All` pagination, `-WithMembers` for per-group member enumeration, customizable `-Property` arrays
-* BSTR-safe SecureString handling throughout
-
-> 📖 Docs: [`Connect-MgGraph.md`](Connect-MgGraph.md) · ⚙ Setup: [`SETUP.md` §6](SETUP.md#6️⃣-connect-mggraph-app-registration)
-
----
-
-# 📂 Project Structure
-
-```text
-M365-Auth-Modules/
-│
-├── README.md                       # This file
-├── SETUP.md                        # Azure AD App Registration guide (per module)
-├── CHANGELOG.md                    # Version history
-├── LICENSE                         # MIT
-│
-├── Connect-Intune.psm1 / .md       # Intune/Graph connection + device operations
-├── Send-ExchangeMail.psm1 / .md    # HTML email via Microsoft Graph (no SMTP)
-├── Connect-ExchangeOnline.psm1 / .md  # EXO + Security & Compliance (IPPS)
-├── Connect-Teams.psm1 / .md        # Teams, channels, members
-├── Connect-SharePoint.psm1 / .md   # Sites, lists, files
-└── Connect-MgGraph.psm1 / .md      # Users, groups, devices
-```
-
----
-
-# ⚙️ Requirements
+## ⚙️ Requirements
 
 | Requirement | Minimum | Notes |
 |-------------|---------|-------|
@@ -148,9 +65,18 @@ M365-Auth-Modules/
 
 > 📖 **First time setup?** See the [App Registration Guide](SETUP.md) for step-by-step instructions.
 
----
+## 🚀 Installation
 
-# 🚀 Usage
+Download or clone the repository, then import the module you need:
+
+```powershell
+git clone https://github.com/mabdulkadr/M365-Auth-Modules.git
+Import-Module .\Connect-Intune.psm1
+```
+
+Before the first connection, register an app in Azure AD and grant the permissions for the module you will use — see [SETUP.md](SETUP.md) for the per-module guide.
+
+## 💻 Usage
 
 ### Connect to Intune (App-Only)
 
@@ -267,9 +193,88 @@ Send-ExchangeMail -From "noreply@your-domain.com" -To "admin@your-domain.com" `
 Disconnect-Intune
 ```
 
----
+## 📚 Modules
 
-# 🔐 Environment Variables
+### Connect-Intune (`Connect-Intune.psm1`)
+
+Authenticate to Microsoft Graph with Intune-specific permission scopes, app-only or interactive.
+
+- `Connect-Intune` / `Disconnect-Intune`: OAuth 2.0 client credentials or interactive delegated login; auto-installs `Microsoft.Graph.Authentication`; friendly AADSTS error mapping (`700016` / `7000215` in plain English)
+- `Get-IntuneDevices`: managed devices with auto-pagination via `@odata.nextLink` and server-side OData `-Filter`
+- `Send-IntuneDeviceSync`: sends the `syncDevice` command to a device by GUID
+- `Get-IntunePolicy`: filters device configuration policies by name substring
+
+> 📖 Docs: [`Connect-Intune.md`](Connect-Intune.md) · ⚙ Setup: [`SETUP.md` §1](SETUP.md#1️⃣-connect-intune-app-registration)
+
+### Send-ExchangeMail (`Send-ExchangeMail.psm1`)
+
+Send HTML email through Microsoft Graph without SMTP or Basic Auth.
+
+- HTML body, CC/BCC arrays, file attachments as `fileAttachment`
+- BSTR-safe SecureString handling with `ZeroFreeBSTR` in `finally`
+- Multi-source secret resolution: `-ClientSecret` → `$env:EXCHANGE_CLIENT_SECRET` → module default
+- `-SaveToSentItems` switch for audit-trail compliance
+
+> 📖 Docs: [`Send-ExchangeMail.md`](Send-ExchangeMail.md) · ⚙ Setup: [`SETUP.md` §2](SETUP.md#2️⃣-send-exchangemail-app-registration)
+
+### Connect-ExchangeOnline (`Connect-ExchangeOnline.psm1`)
+
+Connect to **Exchange Online** and the **Security & Compliance Center (IPPS)** with certificate-based app-only auth.
+
+- Certificate auth via `Connect-ExchangeOnline -CertificateThumbprint`, or interactive browser login
+- TLS 1.2 forced on every connection
+- IPPS connected by default; `-SkipIPPS` to opt out
+- Friendly mapping of `AADSTS700016` / `7000215` / certificate-not-found errors
+
+> 📖 Docs: [`Connect-ExchangeOnline.md`](Connect-ExchangeOnline.md) · ⚙ Setup: [`SETUP.md` §3](SETUP.md#3️⃣-connect-exchangeonline-app-registration)
+
+### Connect-Teams (`Connect-Teams.psm1`)
+
+Manage **Microsoft Teams** via Microsoft Graph.
+
+- `Connect-Teams` / `Disconnect-Teams`: client credentials or interactive auth; auto-installs `Microsoft.Graph.Teams`; token caching with `finally`-block leak protection
+- `Get-TeamsAll` / `Get-TeamsChannel` / `Get-TeamsMember`: auto-pagination with `-All`, members with role info
+- `New-TeamsChannel`: standard / private / shared channels, with `ShouldProcess` (`-WhatIf`) support
+
+> 📖 Docs: [`Connect-Teams.md`](Connect-Teams.md) · ⚙ Setup: [`SETUP.md` §4](SETUP.md#4️⃣-connect-teams-app-registration)
+
+### Connect-SharePoint (`Connect-SharePoint.psm1`)
+
+Manage **SharePoint Online** sites, lists, and files at scale.
+
+- Auto-installs `Microsoft.Graph.Sites` + `Microsoft.Graph.Files`; optional `-SiteUrl` pre-resolves the site on connect
+- `Get-SharePointSite` / `Get-SharePointList` / `Add-SharePointListItem`: OData `$filter`, `-All` pagination, `ShouldProcess` on writes, OData-injection prevention
+- `Get-SharePointFile` / `Upload-SharePointFile`: streaming download; upload with `conflictBehavior = rename` (configurable)
+
+> 📖 Docs: [`Connect-SharePoint.md`](Connect-SharePoint.md) · ⚙ Setup: [`SETUP.md` §5](SETUP.md#5️⃣-connect-sharepoint-app-registration)
+
+### Connect-MgGraph (`Connect-MgGraph.psm1`)
+
+General-purpose **Microsoft Graph** connection for directory-wide operations.
+
+- Auto-installs `Microsoft.Graph.Authentication`, `Users`, `Groups`, `Identity.DirectoryManagement`
+- `Get-MgGraphUser` / `Get-MgGraphGroup` / `Get-MgGraphDevice`: OData `-Filter` for server-side queries, `-All` pagination, `-WithMembers` for per-group member enumeration, customizable `-Property` arrays
+- BSTR-safe SecureString handling throughout
+
+> 📖 Docs: [`Connect-MgGraph.md`](Connect-MgGraph.md) · ⚙ Setup: [`SETUP.md` §6](SETUP.md#6️⃣-connect-mggraph-app-registration)
+
+## 🗂️ Project Structure
+
+```text
+M365-Auth-Modules/
+├── README.md                       # This file
+├── SETUP.md                        # Azure AD App Registration guide (per module)
+├── CHANGELOG.md                    # Version history
+├── LICENSE                         # MIT
+├── Connect-Intune.psm1 / .md       # Intune/Graph connection + device operations
+├── Send-ExchangeMail.psm1 / .md    # HTML email via Microsoft Graph (no SMTP)
+├── Connect-ExchangeOnline.psm1 / .md  # EXO + Security & Compliance (IPPS)
+├── Connect-Teams.psm1 / .md        # Teams, channels, members
+├── Connect-SharePoint.psm1 / .md   # Sites, lists, files
+└── Connect-MgGraph.psm1 / .md      # Users, groups, devices
+```
+
+## 🔐 Environment Variables
 
 | Variable | Module | Purpose |
 |---|---|---|
@@ -280,9 +285,7 @@ Disconnect-Intune
 | `$env:SHAREPOINT_CLIENT_SECRET` | Connect-SharePoint | Client secret for app-only auth |
 | `$env:GRAPH_CLIENT_SECRET` | Connect-MgGraph | Client secret for app-only auth |
 
----
-
-# 🔑 Permissions
+## 🔑 Permissions
 
 ### Connect-Intune
 
@@ -333,9 +336,7 @@ Disconnect-Intune
 | `Directory.Read.All` | Application | Read directory data |
 | `Organization.Read.All` | Application | Read organization info |
 
----
-
-# 🔄 Authentication Flow
+## 🔄 Authentication Flow
 
 ```text
 ┌───────────────────────────────────────────────────────────┐
@@ -353,7 +354,7 @@ Disconnect-Intune
 │                                                           │
 │  Script calls Send-ExchangeMail                           │
 │       ├── Resolve secret: param > env > default           │
-│       ├── POST login.microsoftonline.com/.../token        │
+│       ├── POST login.microsoftonline.com/.../token    │
 │       ├── Receive access_token                            │
 │       └── POST graph.microsoft.com/v1.0/.../sendMail      │
 │                                                           │
@@ -366,9 +367,24 @@ Disconnect-Intune
 └───────────────────────────────────────────────────────────┘
 ```
 
----
+## 🛡️ Safety
 
-# 🔍 Troubleshooting
+- Examples use placeholders only; use `$env:XXX_CLIENT_SECRET` or a secrets manager in production
+- Each module requests only the scopes it actually calls
+- Tokens are re-acquired on every connection; SecureStrings are zeroed with `ZeroFreeBSTR` in `finally` blocks
+- Missing PSGallery modules install automatically on first connect
+- Every `Get-*` function follows `@odata.nextLink` automatically
+- TLS 1.2 is forced for all Exchange Online connections
+- All create/update functions support `ShouldProcess` and `-WhatIf`, and OData injection is prevented
+- AADSTS codes are mapped to plain English
+- One service per module keeps auth centralized and reusable
+- Only OAuth 2.0 and certificates are used, so the SMTP Basic Auth retirement does not affect these modules
+
+## 📊 Logging & Exit Codes
+
+The modules write status and error messages to the console and map known AADSTS error codes to plain English (see Troubleshooting). They do not define a formal exit-code contract.
+
+## 🔍 Troubleshooting
 
 | Symptom | Likely Cause | Fix |
 |---------|--------------|-----|
@@ -382,24 +398,7 @@ Disconnect-Intune
 | `Get-IntuneDevices` returns empty | Not connected | Run `Connect-Intune` first |
 | `Invoke-MgGraphRequest` not found | Graph module not installed | `Connect-Intune` auto-installs it |
 
----
-
-# 🛡 Operational Notes
-
-* Examples use placeholders only; use `$env:XXX_CLIENT_SECRET` or a secrets manager in production
-* Each module requests only the scopes it actually calls
-* Tokens are re-acquired on every connection; SecureStrings are zeroed with `ZeroFreeBSTR` in `finally` blocks
-* Missing PSGallery modules install automatically on first connect
-* Every `Get-*` function follows `@odata.nextLink` automatically
-* TLS 1.2 is forced for all Exchange Online connections
-* All create/update functions support `ShouldProcess` and `-WhatIf`, and OData injection is prevented
-* AADSTS codes are mapped to plain English
-* One service per module keeps auth centralized and reusable
-* Only OAuth 2.0 and certificates are used, so the SMTP Basic Auth retirement does not affect these modules
-
----
-
-## 📝 Changelog
+## 📜 Changelog
 
 | Version | Date | Changes |
 |---------|------|---------|
@@ -408,28 +407,24 @@ Disconnect-Intune
 
 Full history: [CHANGELOG.md](CHANGELOG.md)
 
----
+## 🤝 Contributing
 
-## 👤 Author
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose changes.
 
-**Mohammad Abdelkader Omar**  
-GitHub: [@mabdulkadr](https://github.com/mabdulkadr)  
-Website: [momar.tech](https://momar.tech)  
-
----
-
-## 📜 License
+## 📄 License
 
 This project is licensed under the [MIT License](LICENSE).
 
----
+## 👤 Author
 
-## ⚠ Disclaimer
+**Mohammad Abdelkader Omar**
+GitHub: [@mabdulkadr](https://github.com/mabdulkadr)
+Website: [momar.tech](https://momar.tech)
+Tool page: [M365 Auth Modules on momar.tech](https://www.momar.tech/)
 
-This skill and every script it generates are provided as-is with no warranty
-of any kind. Test generated tools in a staging environment before deploying to
-production. The authors assume no liability for any damage or data loss
-resulting from their use.
+## ⚠️ Disclaimer
+
+These modules are provided as-is with no warranty of any kind. Test in a staging environment before deploying to production. The authors assume no liability for any damage or data loss resulting from their use.
 
 ---
 
@@ -437,7 +432,7 @@ resulting from their use.
 
 ⭐ **If this project saves you time, star the repo — it helps others find it.**
 
-[Report an Issue](../../issues) · [momar.tech](https://momar.tech)
+[Report an Issue](https://github.com/mabdulkadr/M365-Auth-Modules/issues) · [momar.tech](https://momar.tech)
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/mabdulkadrx)
 
